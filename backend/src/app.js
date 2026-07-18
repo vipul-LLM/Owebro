@@ -20,4 +20,7 @@ app.use(cookieParser())
 import userRouter from "./routes/user.routes.js"
 // route decelaration
 app.use("/api/v1/users", userRouter)
+// group routes 
+import groupRouter from "./routes/group.routes.js";
+app.use("/api/v1/groups", groupRouter);
 export { app }

@@ -32,12 +32,7 @@ const registerUser = asyncHandler(async (req, res) => {
     // CHECK FOR USER CREATION 
     // return res agar nhi hua hai toh error bhejdo 
     const { fullname, email, username, password } = req.body
-    console.log(req.body);
-    console.log("fullname:", fullname);
-    console.log("email:", email);
-    console.log("username:", username);
-    console.log("password:", password);
-
+    
     if (
         [fullname, email, username, password].some((field => field?.trim() === ""))
 
