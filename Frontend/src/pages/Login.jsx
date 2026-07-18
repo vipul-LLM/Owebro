@@ -1,17 +1,40 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { loginUser } from "../api/userService";
 
 function Login() {
+  const navigate = useNavigate();
   const [emailOrUsername, setEmailOrUsername] = useState("");
   const [password, setPassword] = useState("");
 
-  const handleSubmit = (e) => {
+ const handleSubmit = async (e) => {
     e.preventDefault();
 
-    console.log({
-      emailOrUsername,
-      password,
-    });
-  };
+    try {
+
+      const loginData = { password };
+
+if (emailOrUsername.includes("@")) {
+    loginData.email = emailOrUsername;
+} else {
+    loginData.username = emailOrUsername;
+}
+
+const response = await loginUser(loginData);
+        console.log(response);
+
+        alert("Login Successful");
+
+        navigate("/dashboard");
+
+    } catch (error) {
+
+        console.log(error);
+
+        alert(error.response?.data?.message || "Login Failed");
+
+    }
+};
 
   return (
     <div className="min-h-screen flex justify-center items-center bg-gray-100">

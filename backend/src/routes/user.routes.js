@@ -7,16 +7,18 @@ const router = Router()
 
 
 router.route("/register").post(
+    (req, res, next) => {
+        console.log("Register route hit");
+        next();
+    },
     upload.fields([
-
-        {name : "avatar",
-            maxCount : 1
-        },{
-            name : "coverImage",
-            maxCount : 1
-        }
+        {
+            name: "avatar",
+            maxCount: 1,
+        },
     ]),
-    registerUser)
+    registerUser
+);
 
     router.route("/login").post(loginUser
     )

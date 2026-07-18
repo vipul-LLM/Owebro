@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useState } from "react";;
+import { useNavigate } from "react-router-dom";
+import { registerUser } from "../api/userService";
 
 function Register() {
   const [fullname, setFullname] = useState("");
@@ -7,17 +9,40 @@ function Register() {
   const [password, setPassword] = useState("");
   const [avatar, setAvatar] = useState(null);
 
-  const handleSubmit = (e) => {
+  const navigate = useNavigate();
+
+ const handleSubmit = async (e) => {
     e.preventDefault();
 
-    console.log({
-      fullname,
-      username,
-      email,
-      password,
-      avatar,
-    });
-  };
+    try {
+
+        const formData = new FormData();
+
+        formData.append("fullname", fullname);
+        formData.append("username", username);
+        formData.append("email", email);
+        formData.append("password", password);
+
+        if (avatar) {
+            formData.append("avatar", avatar);
+        }
+
+        const response = await registerUser(formData);
+
+        console.log(response);
+
+        alert("Registration Successful");
+
+        navigate("/login");
+
+    } catch (error) {
+
+        console.log(error);
+
+        alert(error.response?.data?.message || "Registration Failed");
+
+    }
+};
 
   return (
     <div className="min-h-screen flex justify-center items-center bg-gray-100">

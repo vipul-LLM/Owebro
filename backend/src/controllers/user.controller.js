@@ -50,11 +50,14 @@ const registerUser = asyncHandler(async (req, res) => {
     if (existUser) {
         throw new apiError(409, "User with same  email or username already exists ")
     }
-    const avatarLocalPath = req.files?.avatar[0]?.path
+   const avatarLocalPath = req.files?.avatar?.[0]?.path;
    
 
    
-    const avatar = await uploadOnCloudinary(avatarLocalPath)
+   let avatar = null;
+if (avatarLocalPath) {
+  avatar = await uploadOnCloudinary(avatarLocalPath);
+}
     
 
    
