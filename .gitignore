@@ -1,0 +1,18 @@
+# Dependencies
+backend/node_modules/
+Frontend/node_modules/
+
+# Environment files
+backend/.env
+Frontend/.env
+
+# Logs
+*.log
+
+# Build folders
+Frontend/dist/
+backend/dist/
+
+# OS files
+.DS_Store
+Thumbs.db
