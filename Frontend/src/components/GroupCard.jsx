@@ -1,25 +1,23 @@
-function GroupCard() {
+import { Link } from "react-router-dom";
+
+function GroupCard({ group }) {
   return (
-    <div className="shadow-md rounded-xl p-6">
+    <div className="bg-white rounded-xl shadow-sm p-6 border">
+      <h3 className="text-xl font-bold">{group.name}</h3>
 
-      <h2 className="text-xl font-bold">
-        Goa Trip
-      </h2>
+      {group.description && (
+        <p className="text-gray-500 mt-1 text-sm">{group.description}</p>
+      )}
 
-      <p className="text-red-500 mt-3">
-        You owe ₹450
+      <p className="text-gray-500 mt-3">
+        {group.members?.length || 0} Members
       </p>
 
-      <p className="text-gray-500 mt-2">
-        4 Members
-      </p>
-
-      <button
-        className="mt-5 bg-green-600 text-white px-5 py-2 rounded-lg"
-      >
-        View Group
-      </button>
-
+      <Link to={`/groups/${group._id}`}>
+        <button className="mt-4 bg-green-600 text-white px-4 py-2 rounded-lg w-full hover:bg-green-700 transition">
+          View Group
+        </button>
+      </Link>
     </div>
   );
 }

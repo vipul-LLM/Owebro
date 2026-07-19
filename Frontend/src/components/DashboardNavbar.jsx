@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 
-function DashboardNavbar() {
+function DashboardNavbar({ onCreateGroupClick }) {
   return (
     <nav className="w-full h-20 border-b bg-white shadow-sm">
       <div className="max-w-7xl mx-auto h-full flex justify-between items-center px-8">
@@ -22,7 +22,10 @@ function DashboardNavbar() {
             Dashboard
           </Link>
 
-          <button className="bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg transition">
+          <button
+            onClick={onCreateGroupClick}
+            className="bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg transition"
+          >
             + Create Group
           </button>
 
