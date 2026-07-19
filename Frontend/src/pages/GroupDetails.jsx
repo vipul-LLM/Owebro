@@ -1,14 +1,15 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import DashboardNavbar from "../components/DashboardNavbar";
-import { findUserByEmail } from "../api/userService";
+import AddExpenseModal from "../components/AddExpenseModal";
+import { findUserByEmail, getCurrentUser } from "../api/userService";
 import {
   getGroupById,
   addMember,
   removeMember,
   deleteGroup,
 } from "../api/groupService";
-import { getCurrentUser } from "../api/userService";
+import { getGroupExpenses, getGroupBalances, deleteExpense } from "../api/expenseService";
 
 function GroupDetails() {
   const { groupId } = useParams();
@@ -21,58 +22,87 @@ function GroupDetails() {
   const [memberIdInput, setMemberIdInput] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
 
- // adjust if you store user differently
+  const [currentUserId, setCurrentUserId] = useState(null);
+  const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
+  const [expenses, setExpenses] = useState([]);
+const [balances, setBalances] = useState([]);
 
- 
+  useEffect(() => {
+    const fetchCurrentUser = async () => {
+      try {
+        const res = await getCurrentUser();
+        setCurrentUserId(res.data.data._id);
+      } catch (err) {
+        console.error("Failed to fetch current user", err);
+      }
+    };
+    fetchCurrentUser();
+  }, []);
 
-const [currentUserId, setCurrentUserId] = useState(null);   // ✅ keep only this
-
-useEffect(() => {
-  const fetchCurrentUser = async () => {
+  const fetchGroup = async () => {
     try {
-      const res = await getCurrentUser();
-      setCurrentUserId(res.data.data._id);
+      const res = await getGroupById(groupId);
+      setGroup(res.data.data);
     } catch (err) {
-      console.error("Failed to fetch current user", err);
+      setError(err.response?.data?.message || "Failed to load group");
+    } finally {
+      setLoading(false);
     }
   };
-  fetchCurrentUser();
-}, []);
-const fetchGroup = async () => {
+
+  useEffect(() => {
+    fetchGroup();
+  }, [groupId]);
+  const fetchExpenseData = async () => {
   try {
-    const res = await getGroupById(groupId);
-    setGroup(res.data.data);
+    const [expensesRes, balancesRes] = await Promise.all([
+      getGroupExpenses(groupId),
+      getGroupBalances(groupId),
+    ]);
+    setExpenses(expensesRes.data.data);
+    setBalances(balancesRes.data.data);
   } catch (err) {
-    setError(err.response?.data?.message || "Failed to load group");
-  } finally {
-    setLoading(false);
+    console.error("Failed to fetch expense data", err);
   }
 };
 
 useEffect(() => {
-  fetchGroup();
-}, [groupId]);
+  if (group) {
+    fetchExpenseData();
+  }
+}, [group]);
 
-  const handleAddMember = async (e) => {
-  e.preventDefault();
-  if (!memberIdInput.trim()) return;
+const handleDeleteExpense = async (expenseId) => {
+  const confirmed = window.confirm("Delete this expense?");
+  if (!confirmed) return;
 
-  setActionLoading(true);
-  setError(null);
   try {
-    // look up the user by email first
-    const userRes = await findUserByEmail(memberIdInput.trim());
-    const foundUser = userRes.data.data;
-
-    const res = await addMember(groupId, foundUser._id);
-    setGroup(res.data.data);
-    setMemberIdInput("");
+    await deleteExpense(expenseId);
+    fetchExpenseData(); // refresh both expenses and balances
   } catch (err) {
-    setError(err.response?.data?.message || "Failed to add member");
-  } finally {
-    setActionLoading(false);
+    setError(err.response?.data?.message || "Failed to delete expense");
   }
 };
+
+  const handleAddMember = async (e) => {
+    e.preventDefault();
+    if (!memberIdInput.trim()) return;
+
+    setActionLoading(true);
+    setError(null);
+    try {
+      const userRes = await findUserByEmail(memberIdInput.trim());
+      const foundUser = userRes.data.data;
+
+      const res = await addMember(groupId, foundUser._id);
+      setGroup(res.data.data);
+      setMemberIdInput("");
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to add member");
+    } finally {
+      setActionLoading(false);
+    }
+  };
 
   const handleRemoveMember = async (memberId) => {
     setActionLoading(true);
@@ -140,12 +170,21 @@ useEffect(() => {
             )}
           </div>
 
-          <button
-            className="bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg transition"
-            onClick={() => alert("Settle up coming soon")}
-          >
-            Settle Up
-          </button>
+          <div className="flex gap-3">
+            <button
+              className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg transition"
+              onClick={() => setIsExpenseModalOpen(true)}
+            >
+              + Add Expense
+            </button>
+
+            <button
+              className="bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg transition"
+              onClick={() => alert("Settle up coming soon")}
+            >
+              Settle Up
+            </button>
+          </div>
         </div>
 
         {error && (
@@ -192,19 +231,84 @@ useEffect(() => {
             ))}
           </div>
         </div>
+        {/* Balances */}
+        <div className="mt-10">
+          <h2 className="text-xl font-semibold mb-4">Balances</h2>
+          {balances.length === 0 ? (
+            <p className="text-gray-500">No balances yet.</p>
+          ) : (
+            <div className="space-y-2">
+              {balances.map((b) => (
+                <div
+                  key={b.user._id}
+                  className="flex justify-between items-center bg-white border rounded-lg p-4"
+                >
+                  <span className="font-medium">{b.user.fullname}</span>
+                  <span
+                    className={
+                      b.balance > 0
+                        ? "text-green-600 font-semibold"
+                        : b.balance < 0
+                        ? "text-red-600 font-semibold"
+                        : "text-gray-500"
+                    }
+                  >
+                    {b.balance > 0
+                      ? `is owed ₹${b.balance}`
+                      : b.balance < 0
+                      ? `owes ₹${Math.abs(b.balance)}`
+                      : "settled up"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Expenses */}
+        <div className="mt-10">
+          <h2 className="text-xl font-semibold mb-4">Expenses</h2>
+          {expenses.length === 0 ? (
+            <p className="text-gray-500">No expenses yet.</p>
+          ) : (
+            <div className="space-y-3">
+              {expenses.map((exp) => (
+                <div
+                  key={exp._id}
+                  className="flex justify-between items-center bg-white border rounded-lg p-4"
+                >
+                  <div>
+                    <p className="font-medium">{exp.description}</p>
+                    <p className="text-gray-500 text-sm">
+                      Paid by {exp.paidBy.fullname} · ₹{exp.amount}
+                    </p>
+                  </div>
+                  {exp.paidBy._id === currentUserId && (
+                    <button
+                      onClick={() => handleDeleteExpense(exp._id)}
+                      className="text-red-600 hover:text-red-700 text-sm font-medium"
+                    >
+                      Delete
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
 
         {/* Add member — creator only */}
         {isCreator && (
           <div className="mt-8">
             <h3 className="text-lg font-semibold mb-3">Add Member</h3>
             <form onSubmit={handleAddMember} className="flex gap-3">
-             <input
-  type="email"
-  placeholder="Enter member's email"
-  value={memberIdInput}
-  onChange={(e) => setMemberIdInput(e.target.value)}
-  className="flex-1 border p-3 rounded-lg"
-/>
+              <input
+                type="email"
+                placeholder="Enter member's email"
+                value={memberIdInput}
+                onChange={(e) => setMemberIdInput(e.target.value)}
+                className="flex-1 border p-3 rounded-lg"
+              />
               <button
                 type="submit"
                 disabled={actionLoading}
@@ -232,6 +336,15 @@ useEffect(() => {
           </div>
         )}
       </div>
+
+     <AddExpenseModal
+  isOpen={isExpenseModalOpen}
+  onClose={() => setIsExpenseModalOpen(false)}
+  groupId={groupId}
+  groupMembers={group.members}
+  currentUserId={currentUserId}
+  onExpenseAdded={() => fetchExpenseData()}
+/>
     </>
   );
 }

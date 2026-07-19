@@ -23,4 +23,7 @@ app.use("/api/v1/users", userRouter)
 // group routes 
 import groupRouter from "./routes/group.routes.js";
 app.use("/api/v1/groups", groupRouter);
+//expenseroutes
+import expenseRouter from "./routes/expense.routes.js";
+app.use("/api/v1/expenses", expenseRouter);
 export { app }
