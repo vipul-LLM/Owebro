@@ -10,6 +10,8 @@ import {
   deleteGroup,
 } from "../api/groupService";
 import { getGroupExpenses, getGroupBalances, deleteExpense } from "../api/expenseService";
+import SettleUpModal from "../components/SettleUpModal";
+import { getGroupSettlements, deleteSettlement } from "../api/settlementService";
 
 function GroupDetails() {
   const { groupId } = useParams();
@@ -26,6 +28,9 @@ function GroupDetails() {
   const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
   const [expenses, setExpenses] = useState([]);
 const [balances, setBalances] = useState([]);
+
+const [isSettleModalOpen, setIsSettleModalOpen] = useState(false);
+const [settlements, setSettlements] = useState([]);
 
   useEffect(() => {
     const fetchCurrentUser = async () => {
@@ -53,24 +58,20 @@ const [balances, setBalances] = useState([]);
   useEffect(() => {
     fetchGroup();
   }, [groupId]);
-  const fetchExpenseData = async () => {
+ const fetchExpenseData = async () => {
   try {
-    const [expensesRes, balancesRes] = await Promise.all([
+    const [expensesRes, balancesRes, settlementsRes] = await Promise.all([
       getGroupExpenses(groupId),
       getGroupBalances(groupId),
+      getGroupSettlements(groupId),
     ]);
     setExpenses(expensesRes.data.data);
     setBalances(balancesRes.data.data);
+    setSettlements(settlementsRes.data.data);
   } catch (err) {
     console.error("Failed to fetch expense data", err);
   }
 };
-
-useEffect(() => {
-  if (group) {
-    fetchExpenseData();
-  }
-}, [group]);
 
 const handleDeleteExpense = async (expenseId) => {
   const confirmed = window.confirm("Delete this expense?");
@@ -83,7 +84,17 @@ const handleDeleteExpense = async (expenseId) => {
     setError(err.response?.data?.message || "Failed to delete expense");
   }
 };
+const handleDeleteSettlement = async (settlementId) => {
+  const confirmed = window.confirm("Delete this settlement record?");
+  if (!confirmed) return;
 
+  try {
+    await deleteSettlement(settlementId);
+    fetchExpenseData();
+  } catch (err) {
+    setError(err.response?.data?.message || "Failed to delete settlement");
+  }
+};
   const handleAddMember = async (e) => {
     e.preventDefault();
     if (!memberIdInput.trim()) return;
@@ -178,12 +189,12 @@ const handleDeleteExpense = async (expenseId) => {
               + Add Expense
             </button>
 
-            <button
-              className="bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg transition"
-              onClick={() => alert("Settle up coming soon")}
-            >
-              Settle Up
-            </button>
+          <button
+  className="bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg transition"
+  onClick={() => setIsSettleModalOpen(true)}
+>
+  Settle Up
+</button>
           </div>
         </div>
 
@@ -296,6 +307,39 @@ const handleDeleteExpense = async (expenseId) => {
             </div>
           )}
         </div>
+        {/* Settlements */}
+        <div className="mt-10">
+          <h2 className="text-xl font-semibold mb-4">Settlements</h2>
+          {settlements.length === 0 ? (
+            <p className="text-gray-500">No settlements recorded yet.</p>
+          ) : (
+            <div className="space-y-3">
+              {settlements.map((s) => (
+                <div
+                  key={s._id}
+                  className="flex justify-between items-center bg-white border rounded-lg p-4"
+                >
+                  <div>
+                    <p className="font-medium">
+                      {s.from.fullname} paid {s.to.fullname} ₹{s.amount}
+                    </p>
+                    {s.note && (
+                      <p className="text-gray-500 text-sm">{s.note}</p>
+                    )}
+                  </div>
+                  {s.from._id === currentUserId && (
+                    <button
+                      onClick={() => handleDeleteSettlement(s._id)}
+                      className="text-red-600 hover:text-red-700 text-sm font-medium"
+                    >
+                      Delete
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
 
         {/* Add member — creator only */}
         {isCreator && (
@@ -337,14 +381,23 @@ const handleDeleteExpense = async (expenseId) => {
         )}
       </div>
 
-     <AddExpenseModal
-  isOpen={isExpenseModalOpen}
-  onClose={() => setIsExpenseModalOpen(false)}
-  groupId={groupId}
-  groupMembers={group.members}
-  currentUserId={currentUserId}
-  onExpenseAdded={() => fetchExpenseData()}
-/>
+    <AddExpenseModal
+        isOpen={isExpenseModalOpen}
+        onClose={() => setIsExpenseModalOpen(false)}
+        groupId={groupId}
+        groupMembers={group.members}
+        currentUserId={currentUserId}
+        onExpenseAdded={() => fetchExpenseData()}
+      />
+
+      <SettleUpModal
+        isOpen={isSettleModalOpen}
+        onClose={() => setIsSettleModalOpen(false)}
+        groupId={groupId}
+        groupMembers={group.members}
+        currentUserId={currentUserId}
+        onSettled={() => fetchExpenseData()}
+      />
     </>
   );
 }

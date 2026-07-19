@@ -3,6 +3,7 @@ import { apiError } from "../utils/apiError.js";
 import { apiResponse } from "../utils/apiResponse.js";
 import { Expense } from "../models/expense.model.js";
 import { Group } from "../models/group.model.js";
+import { Settlement } from "../models/settlement.model.js";
 
 // Create a new expense in a group
 const createExpense = asyncHandler(async (req, res) => {
@@ -160,10 +161,7 @@ const deleteExpense = asyncHandler(async (req, res) => {
 const getGroupBalances = asyncHandler(async (req, res) => {
   const { groupId } = req.params;
 
-  const group = await Group.findById(groupId).populate(
-    "members",
-    "fullname email avatar"
-  );
+  const group = await Group.findById(groupId).populate("members", "fullname email avatar");
   if (!group) {
     throw new apiError(404, "Group not found");
   }
@@ -176,8 +174,8 @@ const getGroupBalances = asyncHandler(async (req, res) => {
   }
 
   const expenses = await Expense.find({ group: groupId });
+  const settlements = await Settlement.find({ group: groupId, status: "completed" });
 
-  // netBalance[userId] = positive means they are owed money, negative means they owe money
   const netBalance = {};
   group.members.forEach((member) => {
     netBalance[member._id.toString()] = 0;
@@ -191,6 +189,14 @@ const getGroupBalances = asyncHandler(async (req, res) => {
       const userId = p.user.toString();
       netBalance[userId] = (netBalance[userId] || 0) - p.share;
     });
+  });
+
+  // Settlements: "from" paid "to", so from's debt decreases, to's credit decreases
+  settlements.forEach((s) => {
+    const fromId = s.from.toString();
+    const toId = s.to.toString();
+    netBalance[fromId] = (netBalance[fromId] || 0) + s.amount;
+    netBalance[toId] = (netBalance[toId] || 0) - s.amount;
   });
 
   const balances = group.members.map((member) => ({
