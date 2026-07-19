@@ -14,3 +14,20 @@ export const getCurrentUser = () => {
 export const findUserByEmail = (email) => {
   return axiosInstance.get(`/users/find-by-email?email=${encodeURIComponent(email)}`);
 };
+export const logoutUser = () => {
+  return axiosInstance.post("/users/logout");
+};
+
+export const changePassword = (data) => {
+  return axiosInstance.post("/users/change-password", data);
+};
+
+export const updateAccountDetails = (data) => {
+  return axiosInstance.patch("/users/update-account", data);
+};
+
+export const updateAvatar = (formData) => {
+  return axiosInstance.patch("/users/update-avatar", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+};

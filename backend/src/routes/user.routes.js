@@ -1,5 +1,15 @@
 import { Router } from "express";
-import { getcurrentuser, getUserByEmail, loginUser, logoutUser, refereshAccessToken, registerUser } from "../controllers/user.controller.js";
+import {
+  registerUser,
+  loginUser,
+  logoutUser,
+  refereshAccessToken,
+  changeCurrentPassword,
+  getcurrentuser,
+  updateAccountDetails,
+  updateUserAvatar,
+  getUserByEmail,
+} from "../controllers/user.controller.js";
 import { upload } from "../middleware/multer.middleware.js";
 import { verifyJWT } from "../middleware/auth.middleware.js";
 
@@ -30,6 +40,9 @@ router.route("/register").post(
       router.route("/refesh-token").post(refereshAccessToken)
       router.route("/current-user").get(verifyJWT, getcurrentuser);
       router.route("/find-by-email").get(verifyJWT, getUserByEmail);
+      router.route("/change-password").post(verifyJWT, changeCurrentPassword);
+router.route("/update-account").patch(verifyJWT, updateAccountDetails);
+router.route("/update-avatar").patch(verifyJWT, upload.single("avatar"), updateUserAvatar);
 
 
 

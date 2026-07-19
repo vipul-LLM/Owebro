@@ -227,9 +227,7 @@ const updateAccountDetails = asyncHandler(async (req,res)=>{
             new : true
         }
     ).select("-password")
-    return res 
-    .status(200)
-    .json(200, user, "account details updated")
+  return res.status(200).json(new apiResponse(200, user, "account details updated"))
 
 })
 const updateUserAvatar = asyncHandler(async(req, res)=> {
@@ -257,8 +255,8 @@ const updateUserAvatar = asyncHandler(async(req, res)=> {
   ).select("-password")
 
   return res
-  .status(200)
-  .json(200, user, "avatar is updated ")
+    .status(200)
+    .json(new apiResponse(200, user, "avatar is updated")) 
 })
 const getUserByEmail = asyncHandler(async (req, res) => {
   const { email } = req.query;
