@@ -1,7 +1,8 @@
 import { Router } from "express";
-import { loginUser, logoutUser, refereshAccessToken, registerUser } from "../controllers/user.controller.js";
+import { getcurrentuser, getUserByEmail, loginUser, logoutUser, refereshAccessToken, registerUser } from "../controllers/user.controller.js";
 import { upload } from "../middleware/multer.middleware.js";
 import { verifyJWT } from "../middleware/auth.middleware.js";
+
 
 const router = Router()
 
@@ -27,6 +28,9 @@ router.route("/register").post(
 
     )
       router.route("/refesh-token").post(refereshAccessToken)
+      router.route("/current-user").get(verifyJWT, getcurrentuser);
+      router.route("/find-by-email").get(verifyJWT, getUserByEmail);
+
 
 
 

@@ -208,7 +208,7 @@ await user.save({validateBeforeSave : false})
 const getcurrentuser = asyncHandler(async(req,res)=> {
     return res
     .status(200)
-    .json(200, req.user, "current user fetched ")
+    .json(new apiResponse(200, req.user, "current user fetched"))
 })
 const updateAccountDetails = asyncHandler(async (req,res)=>{
 
@@ -260,6 +260,21 @@ const updateUserAvatar = asyncHandler(async(req, res)=> {
   .status(200)
   .json(200, user, "avatar is updated ")
 })
+const getUserByEmail = asyncHandler(async (req, res) => {
+  const { email } = req.query;
+
+  if (!email) {
+    throw new apiError(400, "Email is required");
+  }
+
+  const user = await User.findOne({ email }).select("-password -refreshToken");
+
+  if (!user) {
+    throw new apiError(404, "No user found with this email");
+  }
+
+  return res.status(200).json(new apiResponse(200, user, "User found"));
+});
 export { registerUser
     , loginUser, logoutUser,
     refereshAccessToken,
@@ -267,7 +282,9 @@ export { registerUser
     changeCurrentPassword,
      getcurrentuser,
      updateAccountDetails,
-     updateUserAvatar
+     updateUserAvatar,
+     getUserByEmail
+
 
 
 

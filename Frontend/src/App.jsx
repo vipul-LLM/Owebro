@@ -4,6 +4,8 @@ import Landing from "./pages/Landing";
 import Register from "./pages/Register";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
+import GroupDetails from "./pages/GroupDetails";
+
 
 function App() {
   return (
@@ -29,11 +31,11 @@ function App() {
            path="/dashboard"
             element={ <Dashboard/>}
              />
+             <Route
+              path="/groups/:groupId"
+               element={<GroupDetails/>} />
 
-        {/* <Route
-         path="/profile"
-          element={<Profile />}
-           /> */}
+       
 
        
 

@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 
 function GroupCard({ group }) {
   return (
+    
     <div className="bg-white rounded-xl shadow-sm p-6 border">
       <h3 className="text-xl font-bold">{group.name}</h3>
 
